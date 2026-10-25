@@ -1,0 +1,13 @@
+{
+  "rules": [
+    {
+      "enabled": true,
+      "name": "delete-raw-after-one-day",
+      "type": "Lifecycle",
+      "definition": {
+        "filters": { "blobTypes": ["blockBlob"], "prefixMatch": ["floodtrack/raw/"] },
+        "actions": { "baseBlob": { "delete": { "daysAfterModificationGreaterThan": 1 } } }
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="FloodTrack">
+  <rect width="64" height="64" rx="14" fill="#0f172a"/>
+  <path d="M32 10c-8 11-15 19-15 28a15 15 0 0 0 30 0c0-9-7-17-15-28Z" fill="#2dd4bf"/>
+  <path d="M19 40c5-3 9-3 14 0s9 3 14 0" fill="none" stroke="#f8fafc" stroke-width="4" stroke-linecap="round"/>
+</svg>
