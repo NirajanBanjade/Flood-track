@@ -8,6 +8,14 @@ export function ok(data: unknown, maxAgeSec = 60) {
   );
 }
 
-export function apiError(status: number, code: string, message: string, source_data_status = "unknown") {
-  return Response.json({ version: API_VERSION, error: { code, message, source_data_status } }, { status });
+export function apiError(
+  status: number,
+  code: string,
+  message: string,
+  source_data_status = "unknown",
+) {
+  return Response.json(
+    { version: API_VERSION, error: { code, message, source_data_status } },
+    { status },
+  );
 }

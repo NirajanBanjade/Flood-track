@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as AlertsRouteImport } from './routes/alerts'
+import { Route as MyPlacesRouteImport } from './routes/my-places'
 import { Route as AdminHealthRouteImport } from './routes/admin.health'
 import { Route as ApiAlertsRouteImport } from './routes/api/alerts'
 import { Route as ApiHealthRouteImport } from './routes/api/health'
@@ -34,6 +35,11 @@ const AboutRoute = AboutRouteImport.update({
 const AlertsRoute = AlertsRouteImport.update({
   id: '/alerts',
   path: '/alerts',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyPlacesRoute = MyPlacesRouteImport.update({
+  id: '/my-places',
+  path: '/my-places',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminHealthRoute = AdminHealthRouteImport.update({
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/alerts': typeof AlertsRoute
+  '/my-places': typeof MyPlacesRoute
   '/admin/health': typeof AdminHealthRoute
   '/api/alerts': typeof ApiAlertsRoute
   '/api/health': typeof ApiHealthRoute
@@ -95,6 +102,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/alerts': typeof AlertsRoute
+  '/my-places': typeof MyPlacesRoute
   '/admin/health': typeof AdminHealthRoute
   '/api/alerts': typeof ApiAlertsRoute
   '/api/health': typeof ApiHealthRoute
@@ -109,6 +117,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/alerts': typeof AlertsRoute
+  '/my-places': typeof MyPlacesRoute
   '/admin/health': typeof AdminHealthRoute
   '/api/alerts': typeof ApiAlertsRoute
   '/api/health': typeof ApiHealthRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/alerts'
+    | '/my-places'
     | '/admin/health'
     | '/api/alerts'
     | '/api/health'
@@ -137,6 +147,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/alerts'
+    | '/my-places'
     | '/admin/health'
     | '/api/alerts'
     | '/api/health'
@@ -150,6 +161,7 @@ export interface FileRouteTypes {
     | '/'
     | '/about'
     | '/alerts'
+    | '/my-places'
     | '/admin/health'
     | '/api/alerts'
     | '/api/health'
@@ -164,6 +176,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   AlertsRoute: typeof AlertsRoute
+  MyPlacesRoute: typeof MyPlacesRoute
   AdminHealthRoute: typeof AdminHealthRoute
   ApiAlertsRoute: typeof ApiAlertsRoute
   ApiHealthRoute: typeof ApiHealthRoute
@@ -192,6 +205,13 @@ declare module '@tanstack/react-router' {
       path: '/alerts'
       fullPath: '/alerts'
       preLoaderRoute: typeof AlertsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-places': {
+      id: '/my-places'
+      path: '/my-places'
+      fullPath: '/my-places'
+      preLoaderRoute: typeof MyPlacesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/health': {
@@ -283,6 +303,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   AlertsRoute: AlertsRoute,
+  MyPlacesRoute: MyPlacesRoute,
   AdminHealthRoute: AdminHealthRoute,
   ApiAlertsRoute: ApiAlertsRoute,
   ApiHealthRoute: ApiHealthRoute,

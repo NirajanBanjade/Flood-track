@@ -7,7 +7,8 @@ export const Route = createFileRoute("/api/stations")({
     handlers: {
       GET: async ({ request }) => {
         const query = new URL(request.url).searchParams.get("query") ?? undefined;
-        if (query && query.length > 100) return apiError(400, "query_too_long", "query must be ≤ 100 chars");
+        if (query && query.length > 100)
+          return apiError(400, "query_too_long", "query must be ≤ 100 chars");
         const stations = await getRepository().listStations(query);
         return ok(stations.map(({ latest: _l, ...s }) => s));
       },

@@ -22,13 +22,31 @@ export function AlertCard({ alert, compact = false }: { alert: Alert; compact?: 
         <span className="text-xs text-muted-foreground">· {alert.area_desc}</span>
       </div>
       <p className="mt-1 text-sm">{alert.headline}</p>
-      {!compact && <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">{alert.description}</p>}
+      {!compact && (
+        <p className="mt-2 whitespace-pre-line text-sm text-muted-foreground">
+          {alert.description}
+        </p>
+      )}
       <dl className="mt-2 flex flex-wrap gap-x-4 gap-y-1 font-mono text-xs text-muted-foreground">
-        <div><dt className="inline">Issued </dt><dd className="inline">{formatUtc(alert.sent)}</dd></div>
-        <div><dt className="inline">Expires </dt><dd className="inline">{formatUtc(alert.expires)}</dd></div>
-        <div><dt className="inline">Source </dt><dd className="inline">NWS</dd></div>
+        <div>
+          <dt className="inline">Issued </dt>
+          <dd className="inline">{formatUtc(alert.sent)}</dd>
+        </div>
+        <div>
+          <dt className="inline">Expires </dt>
+          <dd className="inline">{formatUtc(alert.expires)}</dd>
+        </div>
+        <div>
+          <dt className="inline">Source </dt>
+          <dd className="inline">NWS</dd>
+        </div>
       </dl>
-      <a href={alert.source_url} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs text-primary underline">
+      <a
+        href={alert.source_url}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-2 inline-block text-xs text-primary underline"
+      >
         Official NWS alert ↗
       </a>
     </article>

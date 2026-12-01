@@ -1,4 +1,5 @@
 """Idempotent writes to Azure SQL. Replaying a batch must not create duplicates."""
+
 import json
 import os
 
@@ -9,6 +10,7 @@ def _conn():
     if not cs:
         return None
     import pyodbc
+
     return pyodbc.connect(cs)
 
 
@@ -32,7 +34,16 @@ def upsert_observations(rows: list[dict]) -> int:
         with c:
             cur = c.cursor()
             for r in rows:
-                cur.execute(MERGE_OBS, r["station_id"], r["parameter_code"], r["observed_at"], r["source"], r["value"], r["unit"], r["quality_code"])
+                cur.execute(
+                    MERGE_OBS,
+                    r["station_id"],
+                    r["parameter_code"],
+                    r["observed_at"],
+                    r["source"],
+                    r["value"],
+                    r["unit"],
+                    r["quality_code"],
+                )
         return len(rows)
     finally:
         c.close()
@@ -45,7 +56,53 @@ def upsert_forecasts(rows: list[dict]) -> int:
     WHEN MATCHED THEN UPDATE SET value=s.value, unit=s.unit, source_url=s.source_url
     WHEN NOT MATCHED THEN INSERT (gauge_id,parameter_code,issued_at,valid_at,value,unit,source_url)
     VALUES (s.gauge_id,s.parameter_code,s.issued_at,s.valid_at,s.value,s.unit,s.source_url);"""
-    return _write(rows, sql, ("gauge_id", "parameter_code", "issued_at", "valid_at", "value", "unit", "source_url"))
+    return _write(
+        rows,
+        sql,
+        (
+            "gauge_id",
+            "parameter_code",
+            "issued_at",
+            "valid_at",
+            "value",
+            "unit",
+            "source_url",
+        ),
+    )
+
+
+def upsert_flood_thresholds(rows: list[dict]) -> int:
+    sql = """UPDATE station_links SET action_stage=?,minor_stage=?,moderate_stage=?,major_stage=?
+      WHERE noaa_gauge_id=? AND verified=1;"""
+    if not rows:
+        return 0
+    c = _conn()
+    if c is None:
+        raise RuntimeError("AZURE_SQL_CONNECTION_STRING is not configured")
+    try:
+        with c:
+            cur = c.cursor()
+            for row in rows:
+                cur.execute(
+                    sql,
+                    row["action_stage"],
+                    row["minor_stage"],
+                    row["moderate_stage"],
+                    row["major_stage"],
+                    row["gauge_id"],
+                )
+        return len(rows)
+    finally:
+        c.close()
+
+
+def upsert_flood_impacts(rows: list[dict]) -> int:
+    sql = """MERGE flood_impacts AS t USING (VALUES (?, ?, ?, ?)) AS s(gauge_id,stage,statement,source_url)
+      ON t.gauge_id=s.gauge_id AND t.stage=s.stage
+      WHEN MATCHED THEN UPDATE SET statement=s.statement,source_url=s.source_url,updated_at=SYSUTCDATETIME()
+      WHEN NOT MATCHED THEN INSERT(gauge_id,stage,statement,source_url,updated_at)
+      VALUES(s.gauge_id,s.stage,s.statement,s.source_url,SYSUTCDATETIME());"""
+    return _write(rows, sql, ("gauge_id", "stage", "statement", "source_url"))
 
 
 def upsert_alerts(rows: list[dict]) -> int:
@@ -58,7 +115,22 @@ def upsert_alerts(rows: list[dict]) -> int:
       VALUES (s.official_alert_id,s.event,s.severity,s.headline,s.description,s.area_desc,s.counties,s.sent,s.onset,s.expires,
       CONCAT('https://api.weather.gov/alerts/',s.official_alert_id));"""
     cooked = [{**r, "counties": json.dumps(r["counties"])} for r in rows]
-    return _write(cooked, sql, ("official_alert_id", "event", "severity", "headline", "description", "area_desc", "counties", "sent", "onset", "expires"))
+    return _write(
+        cooked,
+        sql,
+        (
+            "official_alert_id",
+            "event",
+            "severity",
+            "headline",
+            "description",
+            "area_desc",
+            "counties",
+            "sent",
+            "onset",
+            "expires",
+        ),
+    )
 
 
 def _write(rows, sql, fields):
@@ -86,8 +158,11 @@ def cleanup_expired() -> dict[str, int]:
         with c:
             cur = c.cursor()
             for table, predicate in (
-                ("observations", "observed_at < DATEADD(hour,-24,SYSUTCDATETIME())"),
-                ("forecasts", "valid_at < SYSUTCDATETIME() OR issued_at < DATEADD(hour,-24,SYSUTCDATETIME())"),
+                ("observations", "observed_at < DATEADD(day,-365,SYSUTCDATETIME())"),
+                (
+                    "forecasts",
+                    "valid_at < SYSUTCDATETIME() OR issued_at < DATEADD(hour,-24,SYSUTCDATETIME())",
+                ),
                 ("alerts", "expires < SYSUTCDATETIME()"),
                 ("ingestion_runs", "started_at < DATEADD(day,-7,SYSUTCDATETIME())"),
             ):
@@ -104,5 +179,13 @@ def record_run(run_id, source, started, finished, fetched, inserted, status, err
         return
     with c:
         c.cursor().execute(
-            "INSERT INTO ingestion_runs VALUES (?,?,?,?,?,?,?,?)", run_id, source, started, finished, fetched, inserted, status, err
+            "INSERT INTO ingestion_runs VALUES (?,?,?,?,?,?,?,?)",
+            run_id,
+            source,
+            started,
+            finished,
+            fetched,
+            inserted,
+            status,
+            err,
         )

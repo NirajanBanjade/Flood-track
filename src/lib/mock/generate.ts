@@ -1,4 +1,12 @@
-import { PARAMETERS, type Alert, type Forecast, type IngestionRun, type Observation, type ParameterCode, type Provider } from "../domain/types";
+import {
+  PARAMETERS,
+  type Alert,
+  type Forecast,
+  type IngestionRun,
+  type Observation,
+  type ParameterCode,
+  type Provider,
+} from "../domain/types";
 import { OFFLINE_STATION, RISING_STATIONS, STALE_STATION } from "./stations";
 
 // Deterministic generators (seeded) — no Math.random so SSR & client agree.
@@ -34,7 +42,12 @@ function stageAt(stationId: string, t: number, now: number): number {
   return Math.max(0.3, base + diurnal + slow + pulse);
 }
 
-export function generateObservations(stationId: string, parameter: ParameterCode, windowHours: number, now = Date.now()): Observation[] {
+export function generateObservations(
+  stationId: string,
+  parameter: ParameterCode,
+  windowHours: number,
+  now = Date.now(),
+): Observation[] {
   if (stationId === OFFLINE_STATION) {
     // Only very old data, to exercise "unavailable".
     now = now - 3 * 24 * 3600000;
@@ -64,7 +77,12 @@ export function generateObservations(stationId: string, parameter: ParameterCode
   return out;
 }
 
-export function generateForecast(stationId: string, gaugeId: string, parameter: ParameterCode, now = Date.now()): Forecast {
+export function generateForecast(
+  stationId: string,
+  gaugeId: string,
+  parameter: ParameterCode,
+  now = Date.now(),
+): Forecast {
   const issued = Math.floor(now / (6 * 3600000)) * 6 * 3600000;
   const last = stageAt(stationId, floorStep(now), now);
   const rising = RISING_STATIONS.includes(stationId);
@@ -73,7 +91,10 @@ export function generateForecast(stationId: string, gaugeId: string, parameter: 
     const t = floorStep(now) + i * 3600000;
     const crest = rising ? 3.5 * Math.exp(-Math.pow((i - 12) / 14, 2)) : 0;
     const stage = Math.max(0.3, last + crest - (rising ? 0 : i * 0.005));
-    points.push({ valid_at: new Date(t).toISOString(), value: parameter === "00065" ? round(stage, 2) : Math.round(18 * Math.pow(stage, 2.2)) });
+    points.push({
+      valid_at: new Date(t).toISOString(),
+      value: parameter === "00065" ? round(stage, 2) : Math.round(18 * Math.pow(stage, 2.2)),
+    });
   }
   return {
     gauge_id: gaugeId,
@@ -121,7 +142,8 @@ export function generateAlerts(now = Date.now()): Alert[] {
       event: "Flood Advisory",
       severity: "Minor",
       headline: "Flood Advisory for urban areas in Bexar County (DEMO)",
-      description: "DEMO TEXT — Urban and small stream flooding caused by heavy rain is expected in low-lying areas.",
+      description:
+        "DEMO TEXT — Urban and small stream flooding caused by heavy rain is expected in low-lying areas.",
       area_desc: "Bexar, TX",
       counties: ["Bexar"],
       sent: h(-1),
@@ -147,7 +169,8 @@ export function generateRuns(now = Date.now()): IngestionRun[] {
       const roll = r();
       const status = roll < 0.08 ? "failed" : roll < 0.15 ? "partial" : "success";
       const dur = 3 + r() * (source === "USGS" ? 20 : 8);
-      const fetched = status === "failed" ? 0 : Math.round((source === "USGS" ? 80 : 20) + r() * 40);
+      const fetched =
+        status === "failed" ? 0 : Math.round((source === "USGS" ? 80 : 20) + r() * 40);
       runs.push({
         run_id: `${source.toLowerCase()}-${new Date(start).toISOString().slice(0, 16).replace(/[-:T]/g, "")}`,
         source,
@@ -156,7 +179,14 @@ export function generateRuns(now = Date.now()): IngestionRun[] {
         fetched_count: fetched,
         inserted_count: status === "failed" ? 0 : Math.round(fetched * (0.6 + r() * 0.4)),
         status,
-        error_category: status === "failed" ? (r() < 0.5 ? "http_5xx" : "timeout") : status === "partial" ? "schema_validation" : null,
+        error_category:
+          status === "failed"
+            ? r() < 0.5
+              ? "http_5xx"
+              : "timeout"
+            : status === "partial"
+              ? "schema_validation"
+              : null,
       });
     }
   });

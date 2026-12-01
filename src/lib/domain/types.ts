@@ -50,8 +50,7 @@ export interface Forecast {
 }
 
 export type ForecastResult =
-  | { status: "available"; forecast: Forecast }
-  | { status: "unavailable"; reason: string };
+  { status: "available"; forecast: Forecast } | { status: "unavailable"; reason: string };
 
 export type AlertSeverity = "Extreme" | "Severe" | "Moderate" | "Minor" | "Unknown";
 
@@ -74,6 +73,42 @@ export interface StationLink {
   noaa_gauge_id: string;
   verified: boolean;
   method: string;
+  action_stage: number | null;
+  minor_stage: number | null;
+  moderate_stage: number | null;
+  major_stage: number | null;
+}
+
+export type WaterLevelCategory =
+  "unknown" | "below_action" | "action" | "minor" | "moderate" | "major";
+
+export interface FloodThresholds {
+  unit: "ft";
+  action: number | null;
+  minor: number | null;
+  moderate: number | null;
+  major: number | null;
+}
+
+export interface FloodImpact {
+  gauge_id: string;
+  stage: number;
+  statement: string;
+  source_url: string;
+}
+
+export interface LocalImpactSite {
+  impact_site_id: string;
+  station_id: string;
+  name: string;
+  kind: "road_crossing" | "park" | "trail" | "neighborhood" | "facility" | "other";
+  threshold_stage: number;
+  description: string;
+  lat: number | null;
+  lon: number | null;
+  source_url: string;
+  verification_status: "official" | "partner_verified" | "community_report";
+  verified_at: string | null;
 }
 
 export type RunStatus = "success" | "partial" | "failed";
@@ -107,6 +142,11 @@ export interface StationSummary extends Station {
   min_24h?: number | null;
   max_24h?: number | null;
   minor_flood_stage?: number | null;
+  water_level_category?: WaterLevelCategory;
+  official_alert_status?: "none" | "watch" | "warning";
+  flood_thresholds?: FloodThresholds | null;
+  flood_impacts?: FloodImpact[];
+  local_impact_sites?: LocalImpactSite[];
 }
 
 export interface ProviderHealth {

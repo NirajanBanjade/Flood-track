@@ -1,39 +1,53 @@
 import { QueryClient } from "@tanstack/react-query";
-import { createMemoryHistory, createRouter, RouterProvider } from "@tanstack/react-router";
-import { cleanup, render, waitFor } from "@testing-library/react";
+import { createMemoryHistory, createRouter } from "@tanstack/react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { routeTree } from "@/routeTree.gen";
 
-function renderAt(path: string) {
+vi.mock("@/lib/api.functions", async () => {
+  const { mockRepository } = await import("@/lib/repository/mockRepository");
+  return {
+    listStationsFn: ({ data }: { data?: { query?: string } }) =>
+      mockRepository.listStations(data?.query),
+    getStationFn: ({ data }: { data: { id: string } }) => mockRepository.getStation(data.id),
+    getObservationsFn: ({
+      data,
+    }: {
+      data: { id: string; parameter: "00065" | "00060"; window: "24h" | "7d" };
+    }) => mockRepository.getObservations(data.id, data.parameter, data.window),
+    getForecastFn: ({ data }: { data: { id: string; parameter: "00065" | "00060" } }) =>
+      mockRepository.getForecast(data.id, data.parameter),
+    listAlertsFn: () => mockRepository.listAlerts(),
+    getHealthFn: () => mockRepository.getHealth(),
+  };
+});
+
+function routerAt(path: string) {
   const queryClient = new QueryClient();
   const router = createRouter({
     routeTree,
     context: { queryClient },
     history: createMemoryHistory({ initialEntries: [path] }),
   });
-  return render(<RouterProvider router={router} />);
+  return router;
 }
 
 afterEach(() => {
-  cleanup();
   vi.restoreAllMocks();
 });
 
-// Assert only that the router mounts and paints, never page content:
-// routes are rewritten as the app is built and this must keep passing.
 describe("App routing", () => {
   it("renders the index route", async () => {
-    const { container } = renderAt("/");
-
-    await waitFor(() => expect(container.firstChild).not.toBeNull());
+    const router = routerAt("/");
+    await router.load();
+    expect(router.state.location.pathname).toBe("/");
+    expect(router.state.matches.at(-1)?.routeId).toBe("/");
   });
 
   it("renders the not-found route", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
-
-    const { container } = renderAt("/this-route-does-not-exist");
-
-    await waitFor(() => expect(container.firstChild).not.toBeNull());
+    const router = routerAt("/this-route-does-not-exist");
+    await router.load();
+    expect(router.state.location.pathname).toBe("/this-route-does-not-exist");
+    expect(router.state.matches.at(-1)?.routeId).toBe("__root__");
   });
 });

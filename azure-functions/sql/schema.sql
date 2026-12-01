@@ -1,4 +1,4 @@
--- FloodTrack MVP serving store. Measurements are retained for 24 hours.
+-- FloodTrack serving store. Measurements are retained for 365 days.
 CREATE TABLE stations (
   station_id NVARCHAR(40) PRIMARY KEY, source NVARCHAR(10) NOT NULL,
   source_station_id NVARCHAR(20) NOT NULL UNIQUE, name NVARCHAR(200) NOT NULL,
@@ -28,6 +28,18 @@ CREATE TABLE station_links (
   verified BIT NOT NULL DEFAULT 0, method NVARCHAR(200), action_stage FLOAT, minor_stage FLOAT,
   moderate_stage FLOAT, major_stage FLOAT, PRIMARY KEY(usgs_station_id,noaa_gauge_id)
 );
+CREATE TABLE flood_impacts (
+  gauge_id NVARCHAR(10) NOT NULL, stage FLOAT NOT NULL, statement NVARCHAR(2000) NOT NULL,
+  source_url NVARCHAR(500) NOT NULL, updated_at DATETIME2 NOT NULL,
+  PRIMARY KEY(gauge_id,stage)
+);
+CREATE TABLE local_impact_sites (
+  impact_site_id NVARCHAR(80) PRIMARY KEY, station_id NVARCHAR(40) NOT NULL REFERENCES stations(station_id),
+  name NVARCHAR(200) NOT NULL, kind NVARCHAR(30) NOT NULL, threshold_stage FLOAT NOT NULL,
+  description NVARCHAR(2000) NOT NULL, lat FLOAT, lon FLOAT, source_url NVARCHAR(500) NOT NULL,
+  verification_status NVARCHAR(30) NOT NULL, verified_at DATETIME2
+);
+CREATE INDEX ix_local_impact_station ON local_impact_sites(station_id,threshold_stage);
 CREATE TABLE ingestion_runs (
   run_id NVARCHAR(60) PRIMARY KEY, source NVARCHAR(10) NOT NULL, started_at DATETIME2 NOT NULL,
   finished_at DATETIME2, fetched_count INT, inserted_count INT, status NVARCHAR(10) NOT NULL,

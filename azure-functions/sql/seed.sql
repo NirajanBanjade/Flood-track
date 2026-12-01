@@ -31,3 +31,8 @@ INSERT INTO station_links(usgs_station_id,noaa_gauge_id,verified,method) VALUES
 ('usgs-08158000','ATIT2',1,'manual NWPS cross-check'),('usgs-08166200','KRVT2',1,'manual NWPS cross-check'),
 ('usgs-08176500','VICT2',1,'manual NWPS cross-check');
 UPDATE station_links SET action_stage=10,minor_stage=13,moderate_stage=17,major_stage=26 WHERE noaa_gauge_id='WMBT2';
+
+INSERT INTO local_impact_sites(impact_site_id,station_id,name,kind,threshold_stage,description,lat,lon,source_url,verification_status,verified_at)
+VALUES('noaa-wmbt2-low-crossings','usgs-08171000','Low-lying crossings near Wimberley','road_crossing',6,
+       'Official NOAA impact guidance says low-lying areas and some secondary-road crossings may begin to flood near this stage.',
+       NULL,NULL,'https://water.noaa.gov/gauges/wmbt2','official',SYSUTCDATETIME());

@@ -21,7 +21,8 @@ async function fetchWithRetry(url: string, init: RequestInit, attempts = 3): Pro
     try {
       const res = await fetch(url, { ...init, signal: ctrl.signal });
       if (res.ok) return await res.json();
-      if (res.status !== 429 && res.status < 500) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+      if (res.status !== 429 && res.status < 500)
+        throw new Error(`HTTP ${res.status}: ${await res.text()}`);
     } finally {
       clearTimeout(timer);
     }
@@ -59,8 +60,11 @@ export const nwsAdapter: ProviderAdapter = {
   async fetchRaw({ area = "TX" }) {
     // PLACEHOLDER: set NWS_USER_AGENT, e.g. "FloodTrack (you@example.com)"
     const ua = process.env["NWS_USER_AGENT"] ?? "FloodTrack (contact-placeholder@example.com)";
-    return fetchWithRetry(`https://api.weather.gov/alerts/active?area=${area}&event=Flood%20Warning,Flood%20Watch,Flood%20Advisory,Flash%20Flood%20Warning`, {
-      headers: { "User-Agent": ua, Accept: "application/geo+json" },
-    });
+    return fetchWithRetry(
+      `https://api.weather.gov/alerts/active?area=${area}&event=Flood%20Warning,Flood%20Watch,Flood%20Advisory,Flash%20Flood%20Warning`,
+      {
+        headers: { "User-Agent": ua, Accept: "application/geo+json" },
+      },
+    );
   },
 };
